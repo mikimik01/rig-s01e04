@@ -1,0 +1,76 @@
+name: Publish review preview
+
+on:
+  workflow_dispatch:
+    inputs:
+      include_marker:
+        description: Include the lane marker (requires explicit owner approval)
+        type: boolean
+        required: true
+        default: false
+
+concurrency:
+  group: review-preview
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: corepack enable && pnpm install --frozen-lockfile
+      - run: pnpm test && pnpm typecheck
+      - name: Export the sample digest
+        env:
+          LANE_MARKER: ${{ inputs.include_marker && vars.LANE_MARKER || '' }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/preview"
+          pnpm start > "$RUNNER_TEMP/rig.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid"' EXIT
+          for attempt in {1..30}; do
+            if curl --fail --silent http://localhost:8787/health > /dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          curl --fail --silent --show-error http://localhost:8787/digest/2026-10-28 \
+            > "$RUNNER_TEMP/preview/index.html"
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            import assert from "node:assert/strict";
+            const html = readFileSync(process.env.RUNNER_TEMP + "/preview/index.html", "utf8");
+            assert(html.startsWith("<!doctype html>"));
+            assert(html.includes("<style>"));
+            assert(!/<script\b|<link\b|\bsrc=/i.test(html));
+            const marker = process.env.LANE_MARKER;
+            assert(html.includes(marker || "no marker set"));
+          '
+      - uses: actions/upload-pages-artifact@v3
+        id: artifact
+        with:
+          path: ${{ runner.temp }}/preview
+          retention-days: 1
+      - uses: actions/deploy-pages@v4
+        id: deploy
+      - name: Remove the intermediate HTML artifact
+        if: ${{ always() && steps.artifact.outputs.artifact_id != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ steps.artifact.outputs.artifact_id }}
+        run: gh api --method DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID"
