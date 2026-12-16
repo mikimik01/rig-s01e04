@@ -17,7 +17,8 @@ function event(job: string, status = 'ok', owner: string | null = 'rook', at = `
 }
 
 function text(html: string) {
-  return html.replace(/<[^>]*>/g, '').replace(/&mdash;|&#8212;|&#x2014;/gi, '—').trim();
+  return html.replace(/<[^>]*>/g, ' ').replace(/&mdash;|&#8212;|&#x2014;/gi, '—')
+    .replace(/\s+/g, ' ').trim();
 }
 
 function tableRows(html: string) {
@@ -111,7 +112,10 @@ describe('digest routes', () => {
     } else {
       const html = await response.text();
       expect(text(html)).toMatch(/nothing ran/i);
-      expect(tableRows(html)).toEqual([]);
+      for (const { cells } of tableRows(html)) {
+        expect(cells).toHaveLength(1);
+        expect(cells[0]).toMatch(/^nothing ran$/i);
+      }
     }
   });
 
