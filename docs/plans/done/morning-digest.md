@@ -1,6 +1,6 @@
 ---
 plan: morning-digest
-status: ready
+status: done
 owner: rook
 opened: 2026-10-29
 ---
@@ -77,3 +77,18 @@ page again with `LANE_MARKER` unset (the banner reads "no marker set") and uploa
 link. Move this plan to `docs/plans/done/` with its issue list.
 
 Done when: the preview link no longer shows the lane marker.
+
+## Completed work
+
+- [#1: Run log reader](https://github.com/mikimik01/rig-s01e04/issues/1)
+- [#2: Digest page](https://github.com/mikimik01/rig-s01e04/issues/2)
+- [#3: Digest JSON](https://github.com/mikimik01/rig-s01e04/issues/3)
+- [#4: Status board links](https://github.com/mikimik01/rig-s01e04/issues/4)
+- [#5: Digest route tests](https://github.com/mikimik01/rig-s01e04/issues/5)
+- [#6: Review preview](https://github.com/mikimik01/rig-s01e04/issues/6)
+- [#7: Preview cleanup](https://github.com/mikimik01/rig-s01e04/issues/7)
+
+The course reviewer confirmed seeing the preview on 2026-12-17. After separate owner
+approval, the page was exported without the lane marker and replaced at the same
+public URL: https://mikimik01.github.io/rig-s01e04/. The banner reads "no marker set";
+sample digest content remains. No preview HTML is committed.
